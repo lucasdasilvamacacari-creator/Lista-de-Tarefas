@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Semana — Lista de Tarefas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── Variáveis ─────────────────────────────── */
+    :root {
+      --bg:      #F5F3EF;
+      --card:    #FFFFFF;
+      --sage:    #A8C5B5;
+      --sage-d:  #7BAE96;
+      --lilac:   #C9C2E0;
+      --lilac-d: #A99AC7;
+      --peach:   #F2CABA;
+      --sky:     #B9D8F0;
+      --sand:    #E8DFC8;
+      --text:    #2C2C2C;
+      --muted:   #9A9A9A;
+      --border:  #E8E4DC;
+    }
+
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ─── Scrollbar fina ────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+    /* ─── Header strip ──────────────────────────── */
+    .header-strip {
+      background: linear-gradient(135deg, #D4C8F0 0%, #B9D8F0 50%, #A8C5B5 100%);
+    }
+
+    /* ─── Day accent colors ─────────────────────── */
+    .day-seg  { --accent: #A8C5B5; --accent-text: #3B6B5A; }
+    .day-ter  { --accent: #C9C2E0; --accent-text: #5C4E8A; }
+    .day-qua  { --accent: #B9D8F0; --accent-text: #2B6CB0; }
+    .day-qui  { --accent: #F2CABA; --accent-text: #9B4A2E; }
+    .day-sex  { --accent: #E8DFC8; --accent-text: #7A6438; }
+    .day-sab  { --accent: #F7D6E0; --accent-text: #9B3D5A; }
+    .day-dom  { --accent: #D0E8C8; --accent-text: #3A6B2E; }
+
+    /* ─── Card ──────────────────────────────────── */
+    .day-card {
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+      overflow: hidden;
+      transition: box-shadow 0.3s ease;
+    }
+    .day-card:focus-within {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    /* ─── Accent bar no topo do card ────────────── */
+    .accent-bar {
+      height: 4px;
+      background: var(--accent);
+    }
+
+    /* ─── Badge do dia ──────────────────────────── */
+    .day-badge {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 99px;
+    }
+
+    /* ─── Input ─────────────────────────────────── */
+    .task-input {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      outline: none;
+      width: 100%;
+      padding: 10px 14px;
+    }
+    .task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+    }
+
+    /* ─── Botão adicionar ───────────────────────── */
+    .btn-add {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-add:active { transform: scale(0.92); opacity: 0.85; }
+
+    /* ─── Task item ─────────────────────────────── */
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      animation: slideIn 0.25s ease forwards;
+    }
+    .task-item:last-child { border-bottom: none; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; transform: translateY(0); max-height: 80px; }
+      to   { opacity: 0; transform: translateY(-4px); max-height: 0; padding: 0; }
+    }
+    .task-removing {
+      animation: fadeOut 0.2s ease forwards;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* ─── Checkbox custom ───────────────────────── */
+    .custom-checkbox {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid var(--accent);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
+      margin-top: 1px;
+    }
+    .custom-checkbox.checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ─── Task text ─────────────────────────────── */
+    .task-text {
+      flex: 1;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      word-break: break-word;
+      color: var(--text);
+      transition: color 0.2s ease;
+    }
+    .task-text.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    /* ─── Edit input ────────────────────────────── */
+    .edit-input {
+      flex: 1;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      border: 1.5px solid var(--accent);
+      border-radius: 8px;
+      padding: 4px 8px;
+      background: var(--bg);
+      outline: none;
+      color: var(--text);
+    }
+
+    /* ─── Icon buttons ──────────────────────────── */
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 3px;
+      border-radius: 6px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      transition: color 0.15s ease, background 0.15s ease;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--text); background: var(--bg); }
+    .icon-btn.delete:hover { color: #E05C5C; background: #FEE2E2; }
+
+    /* ─── Progress bar ──────────────────────────── */
+    .progress-track {
+      background: var(--border);
+      border-radius: 99px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ─── Empty state ───────────────────────────── */
+    .empty-state {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+      padding: 14px 0 8px;
+    }
+
+    /* ─── Floating today pill ───────────────────── */
+    .today-indicator {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════════ HEADER ══════════════ -->
+  <div class="header-strip px-5 pt-10 pb-8">
+    <div class="max-w-md mx-auto">
+      <p class="text-xs font-medium tracking-widest uppercase text-white/70 mb-1">Sua semana</p>
+      <h1 style="font-family:'Playfair Display',serif;" class="text-3xl font-medium text-white">Lista de Tarefas</h1>
+      <p id="headerDate" class="text-sm text-white/75 mt-1"></p>
+    </div>
+  </div>
+
+  <!-- ══════════════ CARDS ══════════════ -->
+  <div class="max-w-md mx-auto px-4 py-6 space-y-5" id="daysContainer">
+    <!-- gerado por JS -->
+  </div>
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <div class="max-w-md mx-auto px-4 pb-10 text-center">
+    <p class="text-xs" style="color:var(--muted);">Feito com 🤍 — sua semana organizada</p>
+  </div>
+
+<script>
+/* ════════════════════════════════════════════
+   CONFIGURAÇÃO DOS DIAS
+════════════════════════════════════════════ */
+const DAYS = [
+  { id: 'seg', label: 'Segunda',  short: 'SEG', cls: 'day-seg' },
+  { id: 'ter', label: 'Terça',    short: 'TER', cls: 'day-ter' },
+  { id: 'qua', label: 'Quarta',   short: 'QUA', cls: 'day-qua' },
+  { id: 'qui', label: 'Quinta',   short: 'QUI', cls: 'day-qui' },
+  { id: 'sex', label: 'Sexta',    short: 'SEX', cls: 'day-sex' },
+  { id: 'sab', label: 'Sábado',   short: 'SAB', cls: 'day-sab' },
+  { id: 'dom', label: 'Domingo',  short: 'DOM', cls: 'day-dom' },
+];
+
+/* ─── Estado das tarefas (por dia) ─── */
+// { seg: [{id, text, done}, ...], ter: [], ... }
+let tasks = {};
+DAYS.forEach(d => tasks[d.id] = []);
+
+/* ─── Carrega do localStorage ──────── */
+function loadStorage() {
+  const saved = localStorage.getItem('weekTasks');
+  if (saved) {
+    try { tasks = JSON.parse(saved); }
+    catch(e) { /* ignore */ }
+  }
+}
+
+/* ─── Salva no localStorage ─────────── */
+function saveStorage() {
+  localStorage.setItem('weekTasks', JSON.stringify(tasks));
+}
+
+/* ════════════════════════════════════════════
+   RENDER
+════════════════════════════════════════════ */
+
+/** Renderiza a lista de tarefas de um dia */
+function renderTaskList(dayId) {
+  const list = document.getElementById(`list-${dayId}`);
+  const dayTasks = tasks[dayId] || [];
+
+  if (dayTasks.length === 0) {
+    list.innerHTML = `<p class="empty-state">Nenhuma tarefa ainda ✨</p>`;
+  } else {
+    list.innerHTML = dayTasks.map(t => taskHTML(dayId, t)).join('');
+  }
+
+  updateProgress(dayId);
+}
+
+/** HTML de um item de tarefa */
+function taskHTML(dayId, t) {
+  return `
+  <div class="task-item" id="task-${t.id}" data-day="${dayId}" data-task="${t.id}">
+    <!-- Checkbox -->
+    <button class="custom-checkbox ${t.done ? 'checked' : ''}"
+            onclick="toggleDone('${dayId}','${t.id}')"
+            title="Marcar como concluída" aria-label="Concluir tarefa">
+      ${t.done ? `<svg width="11" height="9" viewBox="0 0 11 9" fill="none"><path d="M1 4L4 7.5L10 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>` : ''}
+    </button>
+
+    <!-- Texto -->
+    <span class="task-text ${t.done ? 'done' : ''}" id="text-${t.id}">${escapeHTML(t.text)}</span>
+
+    <!-- Ações -->
+    <div class="flex items-center gap-1 flex-shrink-0">
+      <button class="icon-btn" onclick="startEdit('${dayId}','${t.id}')" title="Editar" aria-label="Editar tarefa">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+        </svg>
+      </button>
+      <button class="icon-btn delete" onclick="removeTask('${dayId}','${t.id}')" title="Apagar" aria-label="Apagar tarefa">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+        </svg>
+      </button>
+    </div>
+  </div>`;
+}
+
+/** Atualiza barra de progresso e % */
+function updateProgress(dayId) {
+  const dayTasks = tasks[dayId] || [];
+  const total = dayTasks.length;
+  const done  = dayTasks.filter(t => t.done).length;
+  const pct   = total > 0 ? Math.round((done / total) * 100) : 0;
+
+  const fill  = document.getElementById(`progress-fill-${dayId}`);
+  const label = document.getElementById(`progress-label-${dayId}`);
+  const count = document.getElementById(`task-count-${dayId}`);
+
+  if (fill)  fill.style.width  = `${pct}%`;
+  if (label) label.textContent = `${pct}%`;
+  if (count) count.textContent = total > 0
+    ? `${done}/${total} concluída${done !== 1 ? 's' : ''}`
+    : '';
+}
+
+/* ════════════════════════════════════════════
+   AÇÕES
+════════════════════════════════════════════ */
+
+/** Adiciona tarefa via Enter ou botão */
+function addTask(dayId) {
+  const input = document.getElementById(`input-${dayId}`);
+  const text  = input.value.trim();
+  if (!text) { input.focus(); return; }
+
+  const task = { id: `${dayId}-${Date.now()}`, text, done: false };
+  tasks[dayId].push(task);
+  saveStorage();
+  input.value = '';
+  renderTaskList(dayId);
+  input.focus();
+}
+
+/** Marcar/desmarcar conclusão */
+function toggleDone(dayId, taskId) {
+  const task = tasks[dayId].find(t => t.id === taskId);
+  if (!task) return;
+  task.done = !task.done;
+  saveStorage();
+  renderTaskList(dayId);
+}
+
+/** Remover tarefa com animação */
+function removeTask(dayId, taskId) {
+  const el = document.getElementById(`task-${taskId}`);
+  if (el) {
+    el.classList.add('task-removing');
+    setTimeout(() => {
+      tasks[dayId] = tasks[dayId].filter(t => t.id !== taskId);
+      saveStorage();
+      renderTaskList(dayId);
+    }, 200);
+  }
+}
+
+/** Iniciar edição inline */
+function startEdit(dayId, taskId) {
+  const task = tasks[dayId].find(t => t.id === taskId);
+  if (!task) return;
+
+  const textEl = document.getElementById(`text-${taskId}`);
+  const oldText = task.text;
+
+  // Cria input inline
+  const input = document.createElement('input');
+  input.className = 'edit-input';
+  input.value = oldText;
+  input.setAttribute('aria-label', 'Editar tarefa');
+
+  textEl.replaceWith(input);
+  input.focus();
+  input.select();
+
+  const save = () => {
+    const newText = input.value.trim();
+    if (newText && newText !== oldText) {
+      task.text = newText;
+      saveStorage();
+    }
+    renderTaskList(dayId);
+  };
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  { e.preventDefault(); save(); }
+    if (e.key === 'Escape') { renderTaskList(dayId); }
+  });
+  input.addEventListener('blur', save);
+}
+
+/* ════════════════════════════════════════════
+   CONSTRUÇÃO DO DOM
+════════════════════════════════════════════ */
+
+function buildUI() {
+  const container = document.getElementById('daysContainer');
+
+  // Dia atual (0=dom, 1=seg, ... 6=sab)
+  const todayIndex = new Date().getDay(); // 0-6
+  // Mapear para nosso array (0=seg..6=dom)
+  const dayMap = [6,0,1,2,3,4,5]; // domingo=6 no nosso array
+  const todayCardIdx = dayMap[todayIndex];
+
+  DAYS.forEach((day, idx) => {
+    const isToday = idx === todayCardIdx;
+    const card = document.createElement('div');
+    card.className = `day-card ${day.cls}`;
+
+    card.innerHTML = `
+      <!-- Barra colorida topo -->
+      <div class="accent-bar"></div>
+
+      <div class="p-4">
+        <!-- Cabeçalho do card -->
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="day-badge">${day.short}</span>
+            <span class="font-medium text-sm" style="color:var(--text)">${day.label}</span>
+            ${isToday ? `<span class="text-xs font-medium px-2 py-0.5 rounded-full" style="background:var(--accent);color:var(--accent-text);opacity:0.8">Hoje</span>` : ''}
+          </div>
+          <span id="task-count-${day.id}" class="text-xs" style="color:var(--muted)"></span>
+        </div>
+
+        <!-- Barra de progresso -->
+        <div class="progress-track mb-3">
+          <div class="progress-fill" id="progress-fill-${day.id}" style="width:0%"></div>
+        </div>
+        <div class="flex justify-end mb-3">
+          <span id="progress-label-${day.id}" class="text-xs font-medium" style="color:var(--muted)">0%</span>
+        </div>
+
+        <!-- Lista de tarefas -->
+        <div id="list-${day.id}"></div>
+
+        <!-- Input adicionar -->
+        <div class="flex items-center gap-2 mt-3">
+          <input
+            type="text"
+            id="input-${day.id}"
+            class="task-input"
+            placeholder="Nova tarefa…"
+            maxlength="120"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addTask('${day.id}')}"
+            aria-label="Adicionar tarefa para ${day.label}"
+          />
+          <button class="btn-add" onclick="addTask('${day.id}')" aria-label="Adicionar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(card);
+
+    // Scroll suave até o card de hoje
+    if (isToday) {
+      setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    }
+
+    renderTaskList(day.id);
+  });
+}
+
+/* ─── Data no header ─────────── */
+function setHeaderDate() {
+  const now = new Date();
+  const opts = { weekday:'long', day:'numeric', month:'long', year:'numeric' };
+  const str = now.toLocaleDateString('pt-BR', opts);
+  document.getElementById('headerDate').textContent =
+    str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/* ─── Init ──────────────────── */
+loadStorage();
+setHeaderDate();
+buildUI();
+</script>
+</body>
+</html>
